@@ -1,93 +1,151 @@
-# JavaDemo1
+# JavaDemo1 – 電商後端示範專案
 
+JavaDemo1 是一套以 Spring Boot 3 建置的電商後端範例，涵蓋商品、庫存、訂單、支付與優惠券等交易核心流程，協助面試者向台灣團隊展示後端設計能力。專案預設使用 PostgreSQL，搭配 Flyway 管理 schema 與種子資料，並提供 Mock 與 Stripe 兩種支付閘道，方便進行情境式 Demo。
 
+## 目錄
+- [專案定位](#專案定位)
+- [核心功能亮點](#核心功能亮點)
+- [架構與技術堆疊](#架構與技術堆疊)
+- [環境需求](#環境需求)
+- [快速開始](#快速開始)
+- [常用開發指令](#常用開發指令)
+- [情境式 Demo 指南](#情境式-demo-指南)
+- [測試策略](#測試策略)
+- [資料庫結構摘要](#資料庫結構摘要)
+- [面試分享建議](#面試分享建議)
+- [常見問答](#常見問答)
 
-## Getting started
+## 專案定位
+- **面試展示**：以 RESTful API 展現你對領域建模、交易流程與擴充性設計的掌握。
+- **學習範例**：提供清楚的專案結構與註解，適合熟悉 Spring 生態系的工程師快速上手。
+- **PoC 雛形**：若團隊需要快速驗證電商概念，也可將此專案作為初始基礎。
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## 核心功能亮點
+- **商品與庫存管理**：商品 CRUD、庫存保留／釋放與同步更新，減少超賣風險。
+- **優惠券生命週期**：支援依代碼、啟用狀態、有效期限查詢，並限制優惠券重複使用。
+- **訂單流程與金額計算**：下單時自動扣庫、計價並生成訂單快照，可套用或移除優惠券。
+- **支付抽象層**：以策略模式實作 Mock 與 Stripe 支付供應商，統一 webhook callback 介面。
+- **一致的錯誤處理**：集中式 `@RestControllerAdvice` 將驗證與商業邏輯例外轉換為一致的 JSON 錯誤格式。
+- **觀測性**：整合 Spring Boot Actuator 與結構化日誌，便於監控與除錯。
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## 架構與技術堆疊
+- **語言／框架**：Java 21、Maven 3.9+、Spring Boot 3.5、Spring MVC、Spring Data JPA、Bean Validation。
+- **API 文件**：SpringDoc OpenAPI 產生 Swagger UI，提供可互動的 API 規格。
+- **資料庫**：PostgreSQL 14+；Flyway migration 建立 `products`、`product_stocks`、`orders`、`order_items`、`coupons`、`payments` 等核心資料表。
+- **支付串接**：Stripe Java SDK 透過環境變數載入金鑰，示範第三方支付整合流程。
+- **系統設定**：服務預設執行於 `8081` port，並開啟詳細 Web 與 OpenAPI 日誌，方便排錯。
 
-## Add your files
+## 環境需求
+1. Java 21（建議 Temurin 或 Oracle 版本）。
+2. Maven 3.9 以上版本。
+3. PostgreSQL 14+ 資料庫實例。
+4. Stripe 測試金鑰（僅在示範 Stripe 閘道時需要）：`STRIPE_SECRET_KEY`、`STRIPE_WEBHOOK_SECRET`。
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## 快速開始
+1. **取得程式碼與調整設定**
+   ```bash
+   git clone <repo-url>
+   cd JavaDemo1
+   ```
+   在 `src/main/resources/application.yaml` 調整資料庫連線、帳號與密碼。
 
+2. **建立資料庫**
+   ```sql
+   CREATE DATABASE mydb;
+   ```
+
+3. **啟動應用程式**（會自動執行 Flyway migration）
+   ```bash
+   ./mvnw spring-boot:run
+   ```
+   - API 根網址：`http://localhost:8081`
+   - Swagger UI：`http://localhost:8081/swagger-ui.html`
+
+4. **載入預設種子資料**
+   Migration `V2__seed_products_and_stock.sql` 會匯入五筆蘋果產品與庫存，協助快速驗證流程。
+
+## 常用開發指令
+```bash
+# 執行單元／整合測試
+./mvnw test
+
+# 產生可執行 Jar
+./mvnw clean package
+
+# 使用 Spring Boot Devtools 重新啟動
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+
+# 格式化程式碼（若專案已設定 Maven formatter 外掛）
+./mvnw spotless:apply
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/Shaolu496/javademo1.git
-git branch -M main
-git push -uf origin main
+
+## 情境式 Demo 指南
+以下流程可在面試時快速展示系統設計與 API 行為：
+
+### 1. 建立商品並調整庫存
+```bash
+curl -X POST http://localhost:8081/api/v1/products \
+  -H 'Content-Type: application/json' \
+  -d '{"sku":"SKU-2001","name":"Magic Keyboard","price":4990}'
+
+curl -X PUT http://localhost:8081/api/v1/products/{productId}/stock \
+  -H 'Content-Type: application/json' \
+  -d '{"onHand":25}'
 ```
+說明 `ProductController` 與 `StockService` 如何維護庫存，以及樂觀鎖避免併發寫入。
 
-## Integrate with your tools
+### 2. 建立與查詢優惠券
+```bash
+curl -X POST http://localhost:8081/api/v1/coupons \
+  -H 'Content-Type: application/json' \
+  -d '{"code":"WELCOME","type":"AMOUNT","value":200,"active":true}'
+```
+補充 `/api/v1/coupons?page=0&size=20&code=WEL` 支援分頁與模糊查詢。
 
-- [ ] [Set up project integrations](https://gitlab.com/Shaolu496/javademo1/-/settings/integrations)
+### 3. 建立訂單並套用優惠券
+```bash
+curl -X POST http://localhost:8081/api/v1/orders \
+  -H 'Content-Type: application/json' \
+  -d '{"items":[{"productId":"<uuid>","qty":2}]}'
 
-## Collaborate with your team
+curl -X PUT http://localhost:8081/api/v1/orders/{orderId}/apply-coupon \
+  -H 'Content-Type: application/json' \
+  -d '{"code":"WELCOME"}'
+```
+解釋 `OrderService` 如何扣庫、驗證優惠券並重新計算訂單金額。
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### 4. 呼叫支付流程
+```bash
+curl -X POST http://localhost:8081/api/v1/payments/mock/{orderId}
+```
+Mock 閘道會立即回傳支付結果；若啟用 Stripe，會建立 Checkout Session 並透過 `/api/v1/payments/stripe/callback` 接收 webhook。
 
-## Test and Deploy
+### 5. 錯誤處理示範
+展示輸入不合法資料或重複使用優惠券時的 JSON 錯誤格式，說明 `@RestControllerAdvice` 的統一處理。
 
-Use the built-in continuous integration in GitLab.
+## 測試策略
+- 使用 `./mvnw test` 執行單元與整合測試，覆蓋 Controller、Service 與 Repository 層。
+- `CouponControllerTest`、`OrderServiceTest` 示範 MockMvc 與資料層測試寫法。
+- 建議於 CI 中加入 `./mvnw verify`，同步進行測試與靜態檢查。
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## 資料庫結構摘要
+| 資料表 | 說明 |
+| --- | --- |
+| `products` | 儲存商品資料，SKU 具唯一性限制。 |
+| `product_stocks` | 追蹤庫存數量與樂觀鎖版本欄位。 |
+| `coupons` | 儲存優惠券設定、使用次數與有效期限。 |
+| `orders` / `order_items` | 訂單主檔與明細，保存結帳金額快照。 |
+| `payments` | 記錄支付請求、供應商資訊與狀態流轉。 |
 
-***
+## 面試分享建議
+- **架構切角**：先說明六角式分層（Controller／Service／Repository），再補充交易一致性與擴充性考量。
+- **挑戰與解法**：著重庫存扣減、優惠券併發控制、支付回呼安全性等主題，展示實務經驗。
+- **延伸規劃**：可分享下一步如何導入事件導向、分散式鎖或分帳功能，凸顯系統思維。
+- **Demo 流程**：建議先走 Mock 支付流程，再切換 Stripe，對照實際 webhook 回傳。
 
-# Editing this README
+## 常見問答
+**Q：可以改用其他資料庫嗎？** 只要調整 `application.yaml` 與 Flyway migration，即可改用 MySQL、SQL Server 等。
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+**Q：如何與前端或行動裝置整合？** Swagger UI 提供 API 規格，可將 JSON schema 分享給前端夥伴，同步開發。
 
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+**Q：是否支援容器化？** 可自行新增 Dockerfile 與 docker-compose，專案結構已為雲端部署做好模組化拆分準備。
