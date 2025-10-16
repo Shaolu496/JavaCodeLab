@@ -19,12 +19,14 @@ public class ProductController {
     private final ProductRepository repo;
     private final ProductStockRepository stockRepo;
     private final StockService stockService;
+    private final ProductService productService;
 
-    public ProductController(ProductRepository repo,ProductStockRepository stockRepo,StockService stockService)
+    public ProductController(ProductRepository repo,ProductStockRepository stockRepo,StockService stockService,ProductService productService)
     {
         this.repo = repo;
         this.stockRepo = stockRepo;
         this.stockService = stockService;
+        this.productService = productService;
     }
 
     @PostMapping
@@ -50,8 +52,9 @@ public class ProductController {
 
     @GetMapping("/{id}")
     public Product getOne(@PathVariable UUID id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Product not found"));
+//        return repo.findById(id)
+//                .orElseThrow(() -> new IllegalArgumentException("Product not found"));
+        return productService.getProduct(id);
     }
 
     @GetMapping
@@ -66,12 +69,8 @@ public class ProductController {
 
     @PutMapping("/{id}")
     public Product update(@PathVariable UUID id,@Valid @RequestBody CreateProductReq req){
-        var product = repo.findById(id).orElseThrow(() -> new IllegalArgumentException("Product not found"));
-        // 更新
-        product.setName(req.name().trim());
-        product.setPrice(req.price());
 
-        return repo.save(product);
+        return productService.updateProduct(id, req);
     }
 
     @PutMapping("/{id}/stock")
@@ -82,10 +81,7 @@ public class ProductController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
-        if (!repo.existsById(id)) {
-            throw new IllegalArgumentException("Product not found");
-        }
-        repo.deleteById(id);
+        productService.deleteProduct(id);
     }
 
     @PostMapping("/{id}/stock/reserve")
@@ -97,5 +93,6 @@ public class ProductController {
     public ProductStock release(@PathVariable UUID id,@Valid @RequestBody ReserveStockReq req) {
         return stockService.release(id, req);
     }
+
 
 }

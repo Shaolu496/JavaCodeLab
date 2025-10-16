@@ -1,7 +1,10 @@
 package com.example.demo.coupon;
 
-
 import jakarta.persistence.*;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -9,15 +12,19 @@ import java.util.UUID;
 
 @Entity
 @Table(
-        name="coupons",
+        name = "coupons",
         uniqueConstraints = @UniqueConstraint(name = "uk_coupons_code", columnNames = "code")
 )
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Coupon {
     @Id
-    @GeneratedValue()
+    @GeneratedValue
     private UUID id;
 
-    @Column(nullable = false,length = 64)
+    @Column(nullable = false, length = 64)
     private String code;
 
     @Enumerated(EnumType.STRING)
@@ -46,77 +53,5 @@ public class Coupon {
     void prePersist() {
         if (createdAt == null) createdAt = Instant.now();
         if (minAmount == null) minAmount = BigDecimal.ZERO;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public String getCode() {
-        return code;
-    }
-
-    public CouponType getType() {
-        return type;
-    }
-
-    public BigDecimal getValue() {
-        return value;
-    }
-
-    public BigDecimal getMinAmount() {
-        return minAmount;
-    }
-
-    public Instant getValidFrom() {
-        return validFrom;
-    }
-
-    public Instant getValidTo() {
-        return validTo;
-    }
-
-    public boolean isActive() {
-        return active;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
-    public void setCode(String code) {
-        this.code = code;
-    }
-
-    public void setType(CouponType type) {
-        this.type = type;
-    }
-
-    public void setValue(BigDecimal value) {
-        this.value = value;
-    }
-
-    public void setMinAmount(BigDecimal minAmount) {
-        this.minAmount = minAmount;
-    }
-
-    public void setValidFrom(Instant validFrom) {
-        this.validFrom = validFrom;
-    }
-
-    public void setValidTo(Instant validTo) {
-        this.validTo = validTo;
-    }
-
-    public void setActive(boolean active) {
-        this.active = active;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 }
