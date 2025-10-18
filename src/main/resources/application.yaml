@@ -32,6 +32,17 @@ logging:
     org.springdoc: DEBUG
     org.springframework.web: DEBUG
 
+resilience4j:
+  circuitbreaker:
+    instances:
+      redisCache:
+        failure-rate-threshold: 30         # 失敗率 > 30% 就熔斷
+        sliding-window-size: 5             # 最近 5 次請求作統計
+        minimum-number-of-calls: 5         # 至少要 5 次請求才啟動統計
+        wait-duration-in-open-state: 15s   # 熔斷開啟後 15 秒再嘗試恢復
+        permitted-number-of-calls-in-half-open-state: 1
+
+
 stripe:
   secret-key: ${STRIPE_SECRET_KEY}
   webhook :

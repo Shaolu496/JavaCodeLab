@@ -10,7 +10,9 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -92,6 +94,14 @@ public class ProductController {
     @PostMapping("/{id}/")
     public ProductStock release(@PathVariable UUID id,@Valid @RequestBody ReserveStockReq req) {
         return stockService.release(id, req);
+    }
+
+    @GetMapping("/cache/stats")
+    public Map<String, Integer> getCacheStats() {
+        Map<String, Integer> stats = new HashMap<>();
+        stats.put("hits", productService.getCacheHits());
+        stats.put("misses", productService.getCacheMisses());
+        return stats;
     }
 
 
