@@ -18,7 +18,7 @@ public class Order {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status",nullable=false,length=16)
-    private OrderStatus orderStatus = OrderStatus.CREATED;
+    private OrderStatus orderStatus = OrderStatus.PENDING_RESERVE;
 
     @Column(name = "items_total", nullable = false, precision = 12, scale = 2)
     private BigDecimal itemsTotal;
@@ -35,6 +35,9 @@ public class Order {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "reserve_request_id", length = 128)
+    private String reserveRequestId;
+
     @PrePersist
     void prePersist() {
         if (createdAt == null) createdAt = Instant.now();
@@ -45,8 +48,12 @@ public class Order {
         return id;
     }
 
+    public String getReserveRequestId() {
+        return reserveRequestId;
+    }
+
     public UUID getCouponId() {
-        return id;
+        return couponId;
     }
 
     public OrderStatus getOrderStatus() {
@@ -99,6 +106,10 @@ public class Order {
 
     public void setCouponCode(String couponCode) {
         this.couponCode = couponCode;
+    }
+
+    public void setReserveRequestId(String reserveRequestId) {
+        this.reserveRequestId = reserveRequestId;
     }
 
     public void setCreatedAt(Instant createdAt) {

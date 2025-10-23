@@ -10,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -26,8 +27,10 @@ class CouponControllerTest {
 
     @Test
     void createCoupon_success() throws Exception {
+        String code = "TEST" + UUID.randomUUID().toString().substring(0,8);
+
         var req = new CreateCouponReq(
-                "TEST123",
+                code,
                 CouponType.AMOUNT,
                 new BigDecimal("50.00"),
                 true,
@@ -40,7 +43,7 @@ class CouponControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.code").value("TEST123"))
+                .andExpect(jsonPath("$.code").value(code))
                 .andExpect(jsonPath("$.value").value(50.00))
                 .andExpect(jsonPath("$.active").value(true));
     }
@@ -63,4 +66,3 @@ class CouponControllerTest {
                 .andExpect(status().isBadRequest());
     }
 }
-

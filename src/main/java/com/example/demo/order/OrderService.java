@@ -11,6 +11,8 @@ import com.example.demo.stock.StockReservePublisher;
 import com.example.demo.stock.dto.ReserveStockReq;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -69,9 +71,9 @@ public class OrderService {
             itemsTotal = itemsTotal.add(p.getPrice().multiply(BigDecimal.valueOf(it.qty())));
         }
 
-        // 3) 建立 order（先 CREATED 狀態）
+        // 3) 建立 order（先 PENDING_RESERVE 狀態）
         Order order = new Order();
-        order.setOrderStatus(OrderStatus.CREATED);
+        order.setOrderStatus(OrderStatus.PENDING_RESERVE);
         order.setItemsTotal(itemsTotal);
         order.setDiscountTotal(BigDecimal.ZERO);
         order.setGrandTotal(itemsTotal);
@@ -93,11 +95,29 @@ public class OrderService {
         }
         itemRepo.saveAll(itemsToSave);
 
-        // 5) 發送 stock reserve 訊息給 MQ（consumer 會真正執行 reserve）
-        for (var it : req.items()) {
-            var msg = new StockReserveMessage(saved.getId(), it.productId(), it.qty(), java.util.UUID.randomUUID().toString(), Instant.now());
-            reservePublisher.publish(msg);
-        }
+        // 5) Build lines and prepare message
+        List<StockReserveMessage.StockReserveLine> lines = req.items().stream()
+                .map(it -> new StockReserveMessage.StockReserveLine(it.productId(), it.qty()))
+                .toList();
+
+        String requestId = UUID.randomUUID().toString();
+        var msg = new StockReserveMessage(saved.getId(), lines, requestId, Instant.now());
+
+        // persist requestId in the order for traceability and idempotency
+        saved.setReserveRequestId(requestId);
+        orderRepo.save(saved);
+
+        // publish after transaction commit to ensure DB changes are durable
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    reservePublisher.publish(msg);
+                } catch (Exception ex) {
+                    System.out.println("Failed to publish reserve message after commit: " + ex.getMessage());
+                }
+            }
+        });
 
         return saved;
     }
