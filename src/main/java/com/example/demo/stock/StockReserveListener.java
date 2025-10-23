@@ -17,12 +17,10 @@ import static com.example.demo.config.RabbitConfig.STOCK_RESERVE_QUEUE;
 
 @Service
 public class StockReserveListener {
-    private final StockService stockService;
     private final OrderRepository orderRepository;
     private final ProductStockRepository productStockRepository;
 
-    public StockReserveListener(StockService stockService, OrderRepository orderRepository, ProductStockRepository productStockRepository) {
-        this.stockService = stockService;
+    public StockReserveListener(OrderRepository orderRepository, ProductStockRepository productStockRepository) {
         this.orderRepository = orderRepository;
         this.productStockRepository = productStockRepository;
     }
