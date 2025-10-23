@@ -24,7 +24,7 @@ public class Product {
     @Column(nullable = false, length = 64)
     private String sku;
 
-    @Column(nullable = false, length = 255)
+    @Column
     private String name;
 
     @Column(nullable = false, precision = 12, scale = 2)
@@ -36,15 +36,4 @@ public class Product {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    @PrePersist
-    void prePersist() {
-        Instant now = Instant.now();
-        createdAt = now;
-        updatedAt = now;
-    }
-
-    @PreUpdate
-    void preUpdate() {
-        updatedAt = Instant.now();
-    }
 }

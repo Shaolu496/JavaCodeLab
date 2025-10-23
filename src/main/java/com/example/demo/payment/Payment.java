@@ -26,7 +26,7 @@ public class Payment {
     @Column(nullable = false)
     private String provider;
 
-    @Column(nullable = true)
+    @Column
     private String externalRef;
 
     @Enumerated(EnumType.STRING)
