@@ -5,8 +5,9 @@ import com.example.demo.coupon.CouponRepository;
 import com.example.demo.order.dto.*;
 import com.example.demo.product.Product;
 import com.example.demo.product.ProductRepository;
-import com.example.demo.stock.ProductStockRepository;
 import com.example.demo.stock.StockService;
+import com.example.demo.stock.StockReserveMessage;
+import com.example.demo.stock.StockReservePublisher;
 import com.example.demo.stock.dto.ReserveStockReq;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
@@ -14,10 +15,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class OrderService {
@@ -25,41 +23,50 @@ public class OrderService {
     private final OrderItemRepository itemRepo;
     private final ProductRepository productRepo;
     private final StockService stockService; // 你之前做的 reserve/release
-    private final ProductStockRepository stockRepo;
     private final CouponRepository couponRepo;
+    private final StockReservePublisher reservePublisher;
 
     public OrderService(OrderRepository orderRepo,
                         OrderItemRepository itemRepo,
                         ProductRepository productRepo,
                         StockService stockService,
-                        ProductStockRepository stockRepo,
-                        CouponRepository couponRepo)
+                        CouponRepository couponRepo,
+                        StockReservePublisher reservePublisher)
     {
         this.orderRepo = orderRepo;
         this.itemRepo = itemRepo;
         this.productRepo = productRepo;
         this.stockService = stockService;
-        this.stockRepo = stockRepo;
         this.couponRepo = couponRepo;
+        this.reservePublisher = reservePublisher;
     }
 
     @Transactional
     public Order create(CreateOrderReq req) {
         // 1) 先把所有 product 查出來（避免重複打 DB）
-        Map<UUID, Product> products = new HashMap<>();
-        for (var it : req.items()) {
-            var p = productRepo.findById(it.productId())
-                    .orElseThrow(() -> new IllegalArgumentException("Product not found: " + it.productId()));
-            products.put(it.productId(), p);
+        List<UUID> productIds = req.items().stream()
+                .map(i -> i.productId())
+                .distinct()
+                .toList();
+
+        List<Product> productList = productRepo.findAllById(productIds);
+
+        // 檢查是否有缺的 product
+        if (productList.size() != productIds.size()) {
+            Set<UUID> foundIds = productList.stream().map(Product::getId).collect(java.util.stream.Collectors.toSet());
+            List<UUID> missing = productIds.stream().filter(id -> !foundIds.contains(id)).toList();
+            throw new IllegalArgumentException("Product not found: " + missing);
         }
 
-        // 2) 計算金額 & 保留庫存
+        // 轉成 Map<UUID, Product>
+        Map<UUID, Product> products = productList.stream()
+                .collect(java.util.stream.Collectors.toMap(Product::getId, p -> p));
+
+        // 2) 計算金額（移除同步保留庫存，改為之後發 MQ）
         BigDecimal itemsTotal = BigDecimal.ZERO;
         for (var it : req.items()) {
             var p = products.get(it.productId());
             itemsTotal = itemsTotal.add(p.getPrice().multiply(BigDecimal.valueOf(it.qty())));
-            // 保留庫存（會驗證可用量，不足時丟 400；併發時丟 409）
-            stockService.reserve(it.productId(), new com.example.demo.stock.dto.ReserveStockReq(it.qty()));
         }
 
         // 3) 建立 order（先 CREATED 狀態）
@@ -70,16 +77,26 @@ public class OrderService {
         order.setGrandTotal(itemsTotal);
         var saved = orderRepo.save(order);
 
-        // 4) 建立 order items
+        // 4) 建立 order items（batch save）
+        List<OrderItem> itemsToSave = new ArrayList<>();
+        UUID orderId = saved.getId();
+
         for (var it : req.items()) {
             var p = products.get(it.productId());
             var oi = new OrderItem();
-            oi.setOrderId(saved.getId());
+            oi.setOrderId(orderId);
             oi.setProductId(p.getId());
             oi.setQty(it.qty());
             oi.setUnitPrice(p.getPrice());
             oi.setSubtotal(p.getPrice().multiply(BigDecimal.valueOf(it.qty())));
-            itemRepo.save(oi);
+            itemsToSave.add(oi);
+        }
+        itemRepo.saveAll(itemsToSave);
+
+        // 5) 發送 stock reserve 訊息給 MQ（consumer 會真正執行 reserve）
+        for (var it : req.items()) {
+            var msg = new StockReserveMessage(saved.getId(), it.productId(), it.qty(), java.util.UUID.randomUUID().toString(), Instant.now());
+            reservePublisher.publish(msg);
         }
 
         return saved;

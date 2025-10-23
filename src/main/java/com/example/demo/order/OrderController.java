@@ -4,6 +4,8 @@ import com.example.demo.order.dto.ApplyCouponReq;
 import com.example.demo.order.dto.CancelOrderRes;
 import com.example.demo.order.dto.CreateOrderReq;
 import com.example.demo.order.dto.OrderDetailRes;
+import com.example.demo.order.event.OrderCreatedEvent;
+import com.example.demo.order.event.OrderEventPublisher;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -14,7 +16,9 @@ import java.util.UUID;
 @RequestMapping("/api/v1/orders")
 public class OrderController {
     private final OrderService svc;
-    public OrderController(OrderService  svc) {
+    private final OrderEventPublisher publisher;
+    public OrderController(OrderService  svc, OrderEventPublisher publisher) {
+        this.publisher = publisher;
         this.svc = svc;
     }
 
@@ -26,6 +30,11 @@ public class OrderController {
 
     @GetMapping("/{id}")
     public Order getOne(@PathVariable java.util.UUID id) {
+        OrderCreatedEvent event = new OrderCreatedEvent(
+                UUID.randomUUID(), UUID.randomUUID(), 1234.0
+        );
+        publisher.publishOrderCreated(event);
+
         return svc.getById(id); // 下面加個輔助方法
     }
 

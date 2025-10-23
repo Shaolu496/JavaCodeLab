@@ -13,6 +13,12 @@ spring:
     properties:
       hibernate:
         format_sql: true
+        jdbc:
+          batch_size: 50 # 指定每次批量操作的最大數量，例如 50
+
+          # 2. 啟用並優化批次操作的順序
+          order_inserts: true  # 確保 INSERT 語句可以被排序優化
+          order_updates: true  # 確保 UPDATE 語句可以被排序優化
 
   flyway:
     enabled: true
