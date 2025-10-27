@@ -149,3 +149,4 @@ Mock 閘道會立即回傳支付結果；若啟用 Stripe，會建立 Checkout S
 **Q：如何與前端或行動裝置整合？** Swagger UI 提供 API 規格，可將 JSON schema 分享給前端夥伴，同步開發。
 
 **Q：是否支援容器化？** 可自行新增 Dockerfile 與 docker-compose，專案結構已為雲端部署做好模組化拆分準備。
+
