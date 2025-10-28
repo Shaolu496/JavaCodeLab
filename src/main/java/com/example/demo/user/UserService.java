@@ -48,5 +48,26 @@ public class UserService {
 
         return userRepository.save(user);
     }
-}
 
+    /**
+     * Authenticate a user by email and raw password. Returns the User on success.
+     * Throws IllegalArgumentException when credentials are invalid.
+     */
+    public User authenticate(String email, String rawPassword) {
+        if (email == null || email.isBlank() || rawPassword == null || rawPassword.isBlank()) {
+            throw new IllegalArgumentException("Email and password must be provided");
+        }
+
+        Optional<User> opt = userRepository.findByEmail(email);
+        if (opt.isEmpty()) {
+            throw new IllegalArgumentException("Invalid credentials");
+        }
+
+        User user = opt.get();
+        if (!passwordEncoder.matches(rawPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Invalid credentials");
+        }
+
+        return user;
+    }
+}

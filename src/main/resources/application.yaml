@@ -59,3 +59,7 @@ stripe:
   webhook :
     secret : ${STRIPE_WEBHOOK_SECRET}
 
+# JWT configuration
+jwt:
+  secret: "change-me-please-very-secret-key-which-should-be-at-least-32-bytes"
+  expiration-ms: 3600000 # 1 hour in milliseconds
