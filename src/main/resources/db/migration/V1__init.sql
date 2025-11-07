@@ -33,7 +33,7 @@ CREATE TABLE products (
 -- ============================
 -- Product Stock
 -- ============================
-CREATE TABLE product_stocks (
+CREATE TABLE product_stock (
                                 product_id UUID PRIMARY KEY,
                                 on_hand INT NOT NULL,
                                 allocated INT NOT NULL,
@@ -53,6 +53,7 @@ CREATE TABLE orders (
                         discount_total NUMERIC(19,2) NOT NULL,
                         grand_total NUMERIC(19,2) NOT NULL,
                         coupon_code VARCHAR(64),
+                        status VARCHAR(50),
                         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
                         CONSTRAINT fk_orders_coupon FOREIGN KEY (coupon_id) REFERENCES coupons (id)
 );
