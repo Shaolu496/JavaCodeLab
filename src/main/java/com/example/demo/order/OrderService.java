@@ -9,10 +9,13 @@ import com.example.demo.inventory.StockService;
 import com.example.demo.inventory.StockReserveMessage;
 import com.example.demo.inventory.StockReservePublisher;
 import com.example.demo.inventory.dto.ReserveStockReq;
+import com.example.demo.common.outbox.OutboxEvent;
+import com.example.demo.common.outbox.OutboxEventRepository;
+import com.example.demo.common.outbox.OutboxPublisher;
+import com.example.demo.config.RabbitConfig;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -27,12 +30,20 @@ public class OrderService {
     private final CouponRepository couponRepo;
     private final StockReservePublisher reservePublisher;
 
+    // New collaborators
+    private final OutboxEventRepository outboxRepository;
+    private final OutboxPublisher outboxPublisher;
+    private final ObjectMapper objectMapper;
+
     public OrderService(OrderRepository orderRepo,
                         OrderItemRepository itemRepo,
                         ProductRepository productRepo,
                         StockService stockService,
                         CouponRepository couponRepo,
-                        StockReservePublisher reservePublisher)
+                        StockReservePublisher reservePublisher,
+                        OutboxEventRepository outboxRepository,
+                        OutboxPublisher outboxPublisher,
+                        ObjectMapper objectMapper)
     {
         this.orderRepo = orderRepo;
         this.itemRepo = itemRepo;
@@ -40,6 +51,9 @@ public class OrderService {
         this.stockService = stockService;
         this.couponRepo = couponRepo;
         this.reservePublisher = reservePublisher;
+        this.outboxRepository = outboxRepository;
+        this.outboxPublisher = outboxPublisher;
+        this.objectMapper = objectMapper;
     }
 
     @Transactional
@@ -106,17 +120,15 @@ public class OrderService {
         saved.setReserveRequestId(requestId);
         orderRepo.save(saved);
 
-        // publish after transaction commit to ensure DB changes are durable
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                try {
-                    reservePublisher.publish(msg);
-                } catch (Exception ex) {
-                    System.out.println("Failed to publish reserve message after commit: " + ex.getMessage());
-                }
-            }
-        });
+        // Persist an OutboxEvent in the same transaction and schedule publish after commit
+        try {
+            String payload = objectMapper.writeValueAsString(msg);
+            OutboxEvent outbox = new OutboxEvent("Order", saved.getId().toString(), "StockReserve", payload);
+            outboxRepository.save(outbox);
+            outboxPublisher.publishAfterCommit(outbox, RabbitConfig.STOCK_EXCHANGE, RabbitConfig.STOCK_RESERVE_ROUTING_KEY);
+        } catch (Exception e) {
+            throw new RuntimeException("failed to serialize outbox message", e);
+        }
 
         return saved;
     }
