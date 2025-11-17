@@ -1,4 +1,4 @@
-package com.example.demo.stock.dto;
+package com.example.demo.inventory.dto;
 
 import jakarta.validation.constraints.Min;
 

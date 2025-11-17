@@ -1,4 +1,4 @@
-package com.example.demo.stock;
+package com.example.demo.inventory;
 
 import com.example.demo.order.Order;
 import com.example.demo.order.OrderRepository;

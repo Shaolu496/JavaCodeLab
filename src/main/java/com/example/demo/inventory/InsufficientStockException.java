@@ -1,4 +1,4 @@
-package com.example.demo.stock;
+package com.example.demo.inventory;
 
 public class InsufficientStockException extends RuntimeException {
     public InsufficientStockException(String message) { super(message); }

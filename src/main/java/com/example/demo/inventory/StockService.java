@@ -1,7 +1,7 @@
-package com.example.demo.stock;
+package com.example.demo.inventory;
 
-import com.example.demo.stock.dto.ReserveStockReq;
-import com.example.demo.stock.dto.UpdateStockReq;
+import com.example.demo.inventory.dto.ReserveStockReq;
+import com.example.demo.inventory.dto.UpdateStockReq;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 

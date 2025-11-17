@@ -1,4 +1,4 @@
-package com.example.demo.stock;
+package com.example.demo.inventory;
 
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;

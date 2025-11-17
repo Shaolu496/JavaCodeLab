@@ -1,4 +1,4 @@
-package com.example.demo.stock;
+package com.example.demo.inventory;
 
 import jakarta.persistence.*;
 import lombok.Getter;

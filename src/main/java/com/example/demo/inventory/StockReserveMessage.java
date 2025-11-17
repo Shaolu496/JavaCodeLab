@@ -1,4 +1,4 @@
-package com.example.demo.stock;
+package com.example.demo.inventory;
 
 import java.time.Instant;
 import java.util.List;

@@ -1,6 +1,6 @@
 package com.example.demo.order.event;
 
-import com.example.demo.stock.StockService;
+import com.example.demo.inventory.StockService;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Service;
 import static com.example.demo.config.RabbitConfig.*;

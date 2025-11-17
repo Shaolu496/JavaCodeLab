@@ -1,6 +1,6 @@
 package com.example.demo.advice;
 
-import com.example.demo.stock.InsufficientStockException;
+import com.example.demo.inventory.InsufficientStockException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;

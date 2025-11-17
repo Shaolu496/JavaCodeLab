@@ -1,11 +1,11 @@
 package com.example.demo.product;
 
 import com.example.demo.product.dto.CreateProductReq;
-import com.example.demo.stock.ProductStock;
-import com.example.demo.stock.ProductStockRepository;
-import com.example.demo.stock.StockService;
-import com.example.demo.stock.dto.ReserveStockReq;
-import com.example.demo.stock.dto.UpdateStockReq;
+import com.example.demo.inventory.ProductStock;
+import com.example.demo.inventory.ProductStockRepository;
+import com.example.demo.inventory.StockService;
+import com.example.demo.inventory.dto.ReserveStockReq;
+import com.example.demo.inventory.dto.UpdateStockReq;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;

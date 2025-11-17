@@ -5,10 +5,10 @@ import com.example.demo.coupon.CouponRepository;
 import com.example.demo.order.dto.*;
 import com.example.demo.product.Product;
 import com.example.demo.product.ProductRepository;
-import com.example.demo.stock.StockService;
-import com.example.demo.stock.StockReserveMessage;
-import com.example.demo.stock.StockReservePublisher;
-import com.example.demo.stock.dto.ReserveStockReq;
+import com.example.demo.inventory.StockService;
+import com.example.demo.inventory.StockReserveMessage;
+import com.example.demo.inventory.StockReservePublisher;
+import com.example.demo.inventory.dto.ReserveStockReq;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -16,7 +16,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
